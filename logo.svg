@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd9d0"/>
+      <stop offset="1" stop-color="#d9a7cf"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="262" r="196" fill="#fff5ee" opacity=".75"/>
+  <!-- hair behind and bun -->
+  <circle cx="305" cy="106" r="38" fill="#6b3a4e"/>
+  <path d="M168 196C160 118 210 100 258 110C322 122 345 178 332 242C326 278 342 298 356 310C300 330 190 300 168 196Z" fill="#6b3a4e"/>
+  <!-- mother's body -->
+  <path d="M120 436C126 330 178 270 256 270C346 270 396 340 400 436Q262 482 120 436Z" fill="#8c4a6b"/>
+  <!-- mother's face, tilted towards baby -->
+  <g transform="rotate(-18 244 190)">
+    <ellipse cx="244" cy="190" rx="59" ry="68" fill="#f2bc9e"/>
+    <path d="M183 184C186 132 220 112 255 120C287 127 304 150 304 178C263 176 231 161 217 139C213 160 201 177 183 184Z" fill="#6b3a4e"/>
+    <path d="M211 203q12 10 24 0M257 203q12 10 24 0" fill="none" stroke="#5a2f40" stroke-width="5" stroke-linecap="round"/>
+    <path d="M232 230q13 10 26 0" fill="none" stroke="#b5566a" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="208" cy="221" r="10" fill="#e98f8c" opacity=".55"/>
+    <circle cx="282" cy="221" r="10" fill="#e98f8c" opacity=".55"/>
+  </g>
+  <!-- swaddled baby -->
+  <path d="M158 318C180 282 240 292 292 330C340 364 372 366 374 380C356 424 270 430 214 406C170 388 144 354 158 318Z" fill="#fff"/>
+  <circle cx="202" cy="330" r="39" fill="#f7cdb2"/>
+  <path d="M183 297q14-14 27-3" fill="none" stroke="#8a5a44" stroke-width="5" stroke-linecap="round"/>
+  <path d="M183 330q9 8 18 0M213 336q9 8 18 0" fill="none" stroke="#5a2f40" stroke-width="4" stroke-linecap="round"/>
+  <path d="M198 352q7 6 14 1" fill="none" stroke="#b5566a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M238 318C250 356 296 380 362 384" fill="none" stroke="#eac3d3" stroke-width="7" stroke-linecap="round"/>
+  <!-- cradling arm and hand -->
+  <path d="M374 336C382 420 300 448 176 392" fill="none" stroke="#a65c80" stroke-width="42" stroke-linecap="round"/>
+  <ellipse cx="174" cy="389" rx="25" ry="18" transform="rotate(22 174 389)" fill="#f2bc9e"/>
+  <!-- heart -->
+  <path d="M135 188C100 166 101 132 120 132C129 132 134 139 135 145C137 139 143 132 152 132C171 132 170 166 135 188Z" fill="#e4687c"/>
+</svg>

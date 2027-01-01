@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Mamas Tracking</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mamas Tracking">
+<meta name="theme-color" content="#7a3e5c">
+<style>
+:root{--bg:#fbf6f8;--card:#fff;--ink:#2b2026;--soft:#75636c;--line:#e6d8de;--accent:#7a3e5c;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1518;--card:#272024;--ink:#f3eaee;--soft:#b7a5ae;--line:#43363d;--accent:#d995b5;--on:#2b1420}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,sans-serif;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:0 0 12px;color:var(--accent)}
+h2{font-size:1.05rem;margin:28px 0 8px}
+button,input,textarea{font:inherit;color:inherit}
+button,.date{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 14px}
+.nav{display:flex;gap:8px}
+.date{flex:1;min-width:0}
+#pretty{font-weight:600;font-size:1.15rem;margin:14px 0 4px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+textarea{width:100%;min-height:96px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+#status{color:var(--soft);font-size:.85rem;min-height:1.4em;margin:6px 0}
+table{width:100%;border-collapse:collapse;table-layout:fixed;background:var(--card);font-size:.85rem}
+th,td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}
+th:first-child{width:22%}
+tbody tr{cursor:pointer}
+td button{all:unset;color:var(--accent);font-weight:600;text-decoration:underline}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.primary{background:var(--accent);color:var(--on);border-color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Mamas Tracking</h1>
+
+  <div class="nav">
+    <button id="prev" aria-label="Previous day">&#8249;</button>
+    <input class="date" type="date" id="date" aria-label="Date">
+    <button id="next" aria-label="Next day">&#8250;</button>
+    <button id="today">Today</button>
+  </div>
+  <div id="pretty"></div>
+
+  <label for="mama">Mama</label>
+  <textarea id="mama" placeholder="What Mama ate"></textarea>
+  <label for="pippa">Pippa</label>
+  <textarea id="pippa" placeholder="What Pippa ate"></textarea>
+  <label for="skin">Skin</label>
+  <textarea id="skin" placeholder="Skin reactions"></textarea>
+  <div id="status" role="status"></div>
+
+  <h2>All days</h2>
+  <table>
+    <thead><tr><th>Date</th><th>Mama</th><th>Pippa</th><th>Skin</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <div class="tools">
+    <button class="primary" id="csv">Export spreadsheet</button>
+    <button id="backup">Save backup</button>
+    <button id="restore">Restore backup</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+</main>
+
+<script>
+const KEY = 'mamas-tracking-v1';
+const FIELDS = ['mama', 'pippa', 'skin'];
+const $ = id => document.getElementById(id);
+
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse = s => new Date(s + 'T12:00:00');
+
+function ordinal(n) {
+  const s = ['th','st','nd','rd'], v = n % 100;
+  return n + (s[(v-20)%10] || s[v] || s[0]);
+}
+function pretty(key, short) {
+  const d = parse(key);
+  const month = d.toLocaleDateString('en-GB', {month: short ? 'short' : 'long'});
+  const base = `${ordinal(d.getDate())} ${month}`;
+  return short ? `${base} ${d.getFullYear()}` : `${d.toLocaleDateString('en-GB',{weekday:'long'})} ${base} ${d.getFullYear()}`;
+}
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
+  catch { return {}; }
+}
+let data = load();
+let current = iso(new Date());
+let lastToday = current;
+
+function save() {
+  const entry = Object.fromEntries(FIELDS.map(f => [f, $(f).value]));
+  data = load();
+  if (FIELDS.some(f => entry[f].trim())) data[current] = entry;
+  else delete data[current];
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    $('status').textContent = 'Saved on this phone';
+  } catch {
+    $('status').textContent = 'Could not save. Check the phone has free space and is not in private browsing.';
+  }
+  renderRows();
+}
+
+function show(key) {
+  current = key;
+  $('date').value = key;
+  $('pretty').textContent = pretty(key);
+  FIELDS.forEach(f => $(f).value = data[key]?.[f] || '');
+  $('status').textContent = '';
+}
+
+function renderRows() {
+  const keys = Object.keys(data).sort().reverse();
+  $('rows').replaceChildren(...keys.map(k => {
+    const tr = document.createElement('tr');
+    const first = document.createElement('td');
+    const open = document.createElement('button');
+    open.textContent = pretty(k, true);
+    first.append(open);
+    tr.append(first, ...FIELDS.map(f => {
+      const td = document.createElement('td');
+      td.textContent = data[k][f] || '';
+      return td;
+    }));
+    tr.onclick = () => { show(k); scrollTo({top: 0, behavior: 'smooth'}); };
+    return tr;
+  }));
+  if (!keys.length) {
+    $('rows').innerHTML = '<tr><td colspan="4">Nothing logged yet.</td></tr>';
+  }
+}
+
+function shift(days) {
+  const d = parse(current);
+  d.setDate(d.getDate() + days);
+  show(iso(d));
+}
+
+async function give(name, text, type) {
+  const file = new File([text], name, {type});
+  if (navigator.canShare?.({files: [file]})) {
+    try { await navigator.share({files: [file]}); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// Quote every cell; prefix formula characters so spreadsheets treat them as text
+const cell = v => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+
+$('csv').onclick = () => {
+  const rows = [['Date','Mama','Pippa','Skin'],
+    ...Object.keys(data).sort().map(k => [k, ...FIELDS.map(f => data[k][f] || '')])];
+  give('mamas-tracking.csv', '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv');
+};
+$('backup').onclick = () => give(`mamas-tracking-backup-${iso(new Date())}.json`, JSON.stringify(data), 'application/json');
+$('restore').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const incoming = JSON.parse(await file.text());
+    const valid = Object.entries(incoming).filter(([k, v]) =>
+      /^\d{4}-\d{2}-\d{2}$/.test(k) && v && FIELDS.every(f => typeof v[f] === 'string'));
+    if (!valid.length) throw new Error();
+    if (!confirm(`Restore ${valid.length} day(s)? Days with the same date will be replaced.`)) return;
+    const merged = {...load(), ...Object.fromEntries(valid)};
+    localStorage.setItem(KEY, JSON.stringify(merged));
+    data = merged;
+    show(current);
+    renderRows();
+    $('status').textContent = 'Backup restored';
+  } catch {
+    alert('That file could not be restored. Choose a Mamas Tracking backup file.');
+  }
+};
+
+FIELDS.forEach(f => $(f).addEventListener('input', save));
+$('date').onchange = e => e.target.value && show(e.target.value);
+$('prev').onclick = () => shift(-1);
+$('next').onclick = () => shift(1);
+$('today').onclick = () => show(iso(new Date()));
+
+// If the app was left open overnight, move on to the new day
+document.addEventListener('visibilitychange', () => {
+  const now = iso(new Date());
+  if (!document.hidden && now !== lastToday) {
+    if (current === lastToday) show(now);
+    lastToday = now;
+  }
+});
+
+show(current);
+renderRows();
+navigator.storage?.persist?.();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
