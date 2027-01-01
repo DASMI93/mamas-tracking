@@ -1,4 +1,4 @@
-const CACHE = 'mamas-tracking-v3';
+const CACHE = 'mamas-tracking-v4';
 const FILES = ['./', 'index.html', 'logo.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
